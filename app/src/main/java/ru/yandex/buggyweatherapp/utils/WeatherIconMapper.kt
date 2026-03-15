@@ -5,12 +5,12 @@ import java.util.Date
 import java.util.Locale
 
 object WeatherIconMapper {
-    
-    
+
+    private val dateFormat = ThreadLocal.withInitial { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+
     fun formatTimestamp(timestamp: Long): String {
         val date = Date(timestamp * 1000)
-        val sdf = SimpleDateFormat("HH:mm", Locale.getDefault())
-        return sdf.format(date)
+        return dateFormat.get()!!.format(date)
     }
     
     

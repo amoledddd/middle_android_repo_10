@@ -20,14 +20,12 @@ import java.util.Timer
 import java.util.TimerTask
 
 class WeatherViewModel : ViewModel() {
-    
-    
-    private lateinit var activityContext: Context
-    
-    
+
+    private lateinit var appContext: Context
+
     private val weatherRepository = WeatherRepository()
-    private val locationRepository by lazy { 
-        LocationRepository(activityContext)
+    private val locationRepository by lazy {
+        LocationRepository(appContext)
     }
     
     
@@ -45,10 +43,8 @@ class WeatherViewModel : ViewModel() {
     
     
     fun initialize(context: Context) {
-        this.activityContext = context
+        this.appContext = context.applicationContext
         fetchCurrentLocationWeather()
-        
-        
         startAutoRefresh()
     }
     
@@ -102,15 +98,15 @@ class WeatherViewModel : ViewModel() {
         
         
         weatherRepository.getWeatherByCity(city) { data, exception ->
-            
-            isLoading.value = false
-            
-            if (data != null) {
-                weatherData.value = data
-                cityName.value = data.cityName
-                currentLocation.value = Location(0.0, 0.0, data.cityName)
-            } else {
-                error.value = exception?.message ?: "Unknown error"
+            Handler(Looper.getMainLooper()).post {
+                isLoading.value = false
+                if (data != null) {
+                    weatherData.value = data
+                    cityName.value = data.cityName
+                    currentLocation.value = Location(0.0, 0.0, data.cityName)
+                } else {
+                    error.value = exception?.message ?: "Unknown error"
+                }
             }
         }
     }
@@ -143,15 +139,13 @@ class WeatherViewModel : ViewModel() {
     
     fun toggleFavorite() {
         weatherData.value?.let {
-            it.isFavorite = !it.isFavorite
-            
-            weatherData.value = it
+            weatherData.value = it.copy(isFavorite = !it.isFavorite)
         }
     }
-    
-    
+
     override fun onCleared() {
+        refreshTimer?.cancel()
+        refreshTimer = null
         super.onCleared()
-        
     }
 }

@@ -24,8 +24,8 @@ class LocationRepository(
     
     
     private var currentLocation: Location? = null
-    
-    
+
+    private var activeLocationCallback: LocationCallback? = null
     private var locationCallback: ((Location?) -> Unit)? = null
     
     
@@ -74,14 +74,13 @@ class LocationRepository(
                             longitude = location.longitude
                         )
                         currentLocation = userLocation
+                        activeLocationCallback = null
+                        fusedLocationClient.removeLocationUpdates(this)
                         callback(userLocation)
-                        
-                        
                     }
                 }
             }
-            
-            
+            activeLocationCallback = locationCallback
             fusedLocationClient.requestLocationUpdates(
                 locationRequest,
                 locationCallback,
