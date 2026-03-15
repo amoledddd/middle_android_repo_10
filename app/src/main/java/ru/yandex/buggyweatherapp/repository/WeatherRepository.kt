@@ -2,14 +2,12 @@ package ru.yandex.buggyweatherapp.repository
 
 import android.util.Log
 import com.google.gson.JsonObject
-import org.json.JSONObject
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
 import ru.yandex.buggyweatherapp.api.RetrofitInstance
 import ru.yandex.buggyweatherapp.model.Location
 import ru.yandex.buggyweatherapp.model.WeatherData
-import java.util.Date
 
 class WeatherRepository {
     
@@ -21,27 +19,32 @@ class WeatherRepository {
     
     
     fun getWeatherData(location: Location, callback: (WeatherData?, Exception?) -> Unit) {
-        
         val call = weatherApi.getCurrentWeather(location.latitude, location.longitude)
-        
-        
-        try {
-            
-            val response = call.execute()
-            
-            if (response.isSuccessful) {
-                val weatherData = parseWeatherData(response.body()!!, location)
-                cachedWeatherData = weatherData
-                callback(weatherData, null)
-            } else {
-                
-                callback(null, Exception("API Error: ${response.code()}"))
+        call.enqueue(object : Callback<JsonObject> {
+            override fun onResponse(call: retrofit2.Call<JsonObject>, response: Response<JsonObject>) {
+                if (response.isSuccessful) {
+                    val body = response.body()
+                    if (body != null) {
+                        try {
+                            val weatherData = parseWeatherData(body, location)
+                            cachedWeatherData = weatherData
+                            callback(weatherData, null)
+                        } catch (e: Exception) {
+                            Log.e("WeatherRepository", "Error parsing weather", e)
+                            callback(null, e)
+                        }
+                    } else {
+                        callback(null, Exception("Empty response body"))
+                    }
+                } else {
+                    callback(null, Exception("API Error: ${response.code()}"))
+                }
             }
-        } catch (e: Exception) {
-            
-            Log.e("WeatherRepository", "Error fetching weather", e)
-            callback(null, e)
-        }
+            override fun onFailure(call: retrofit2.Call<JsonObject>, t: Throwable) {
+                Log.e("WeatherRepository", "Error fetching weather", t)
+                callback(null, Exception(t))
+            }
+        })
     }
     
     fun getWeatherByCity(cityName: String, callback: (WeatherData?, Exception?) -> Unit) {
@@ -74,7 +77,9 @@ class WeatherRepository {
         val main = json.getAsJsonObject("main")
         val wind = json.getAsJsonObject("wind")
         val sys = json.getAsJsonObject("sys")
-        val weather = json.getAsJsonArray("weather").get(0).asJsonObject
+        val weatherArray = json.getAsJsonArray("weather")
+        val weather = weatherArray?.takeIf { it.size() > 0 }?.get(0)?.asJsonObject
+            ?: throw IllegalArgumentException("Missing or empty 'weather' array in API response")
         val clouds = json.getAsJsonObject("clouds")
         
         return WeatherData(

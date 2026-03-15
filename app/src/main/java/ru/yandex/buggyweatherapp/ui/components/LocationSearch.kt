@@ -70,11 +70,9 @@ fun LocationSearch(
 fun LocationSearchWithDirectApiCall() {
     val context = LocalContext.current
     var searchText by remember { mutableStateOf("") }
-    
-    
-    val weatherRepository = WeatherRepository()
-    val locationRepository = LocationRepository(context)
-    
+    val weatherRepository = remember { WeatherRepository() }
+    val locationRepository = remember(context) { LocationRepository(context) }
+
     OutlinedTextField(
         value = searchText,
         onValueChange = { searchText = it },
@@ -83,10 +81,9 @@ fun LocationSearchWithDirectApiCall() {
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         trailingIcon = {
-            IconButton(onClick = { 
+            IconButton(onClick = {
                 if (searchText.isNotBlank()) {
-                    
-                    weatherRepository.getWeatherByCity(searchText) { weatherData, error -> }
+                    weatherRepository.getWeatherByCity(searchText) { _, _ -> }
                 }
             }) {
                 Icon(Icons.Default.Search, contentDescription = "Search")

@@ -16,9 +16,6 @@ object ImageLoader {
     
     private val imageCache = ConcurrentHashMap<String, Bitmap>()
     
-    
-    private val viewReferences = HashMap<String, ImageView>()
-    
     fun initialize(context: Context) {
         appContext = context.applicationContext
     }
@@ -77,18 +74,15 @@ object ImageLoader {
     
     
     fun loadInto(url: String, imageView: ImageView) {
-        viewReferences[url] = imageView
-        
         if (imageCache.containsKey(url)) {
             imageView.setImageBitmap(imageCache[url])
         } else {
-            
             Thread {
                 val bitmap = loadImageSync(url)
-                
-                
                 imageView.post {
-                    imageView.setImageBitmap(bitmap)
+                    if (imageView.isAttachedToWindow) {
+                        imageView.setImageBitmap(bitmap)
+                    }
                 }
             }.start()
         }
